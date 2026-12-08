@@ -567,6 +567,14 @@ const SCHOOL_NAME = "어반수영장";
   });
   form.addEventListener("submit", (e) => e.preventDefault());
 
+  // 주소 끝에 ?지점=봉선점 (또는 ?branch=봉선점) 이 붙어 있으면 그 지점을 미리 골라 둠
+  {
+    const q = new URLSearchParams(location.search);
+    const b = (q.get("지점") || q.get("branch") || "").replace(/\s/g, "");
+    const want = b && !b.endsWith("점") ? b + "점" : b;
+    const el = want && $$('input[name="branch"]').find((i) => i.value === want);
+    if (el) el.checked = true;
+  }
   syncSlots();
   if (SCHOOL_NAME) $("#schoolLead").textContent = `${SCHOOL_NAME}에 보내는 신청이에요. `;
   refresh();
