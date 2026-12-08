@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>수영 강습 신청</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  /* ── 설정은 아래 <script> 맨 위 KAKAO_CHANNEL_CHAT_URL 에서 ── */
+  :root {
+    --bg: #f2f4f7;
+    --surface: #ffffff;
+    --ink: #191f28;
+    --ink-2: #4e5968;
+    --ink-3: #626d7a;
+    --line: #e5e8eb;
+    --field: #f9fafb;
+    --primary: #2463eb;
+    --primary-ink: #ffffff;
+    --primary-soft: #e8f0fe;
+    --primary-press: #1a4fc4;
+    --danger: #d22f27;
+    --danger-soft: #fdecea;
+    --ok: #12805c;
+    --radius: 14px;
+    --radius-sm: 10px;
+    --ease: cubic-bezier(.16, 1, .3, 1);
+    --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 88px; scroll-padding-bottom: 120px; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--font); font-size: 16px; line-height: 1.55;
+    -webkit-font-smoothing: antialiased; word-break: keep-all;
+  }
+  ::selection { background: var(--primary-soft); color: var(--ink); }
+  input, textarea, button { font: inherit; color: inherit; }
+  input, textarea { caret-color: var(--primary); }
+  :focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 45%, transparent); outline-offset: 2px; }
+
+  .app { max-width: 560px; margin: 0 auto; min-height: 100dvh; background: var(--surface); display: flex; flex-direction: column; }
+  @media (min-width: 600px) {
+    body { padding: 32px 16px; }
+    .app { min-height: auto; border-radius: 20px; box-shadow: 0 8px 28px rgba(25, 31, 40, .08); overflow: clip; }
+  }
+
+  /* 상단 */
+  .top { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.96); border-bottom: 1px solid var(--line); padding: 14px 20px 12px; }
+  .top-row { display: flex; align-items: center; gap: 12px; min-height: 32px; }
+  .back { display: none; width: 36px; height: 36px; margin-left: -8px; border: 0; background: none; border-radius: 10px; cursor: pointer; place-items: center; color: var(--ink); }
+  .back:hover { background: var(--field); }
+  [data-view="review"] .back { display: grid; }
+  .top h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+  .progress { margin-left: auto; font-size: 14px; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .progress b { color: var(--primary); font-weight: 700; }
+  .bar { height: 4px; margin-top: 12px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--primary); border-radius: 4px; transition: width .5s var(--ease); }
+  [data-view="review"] .bar, [data-view="done"] .bar, [data-view="review"] .progress, [data-view="done"] .progress { display: none; }
+
+  main { flex: 1; }
+  .view { padding: 8px 20px 128px; }
+  [hidden] { display: none !important; }
+  .view.enter { animation: enter .45s var(--ease) both; }
+  @keyframes enter { from { opacity: .001; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+  .intro { padding: 20px 0 8px; }
+  .intro h2 { margin: 0 0 6px; font-size: 24px; line-height: 1.35; font-weight: 700; letter-spacing: -0.03em; text-wrap: balance; }
+  .intro p { margin: 0; color: var(--ink-2); font-size: 15px; }
+
+  /* 질문 묶음 */
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  fieldset[data-q] { padding-top: 32px; }
+  fieldset[data-q] + fieldset[data-q] { border-top: 1px solid var(--line); margin-top: 28px; }
+  fieldset[data-q]::after { content: ""; display: table; clear: both; }
+  legend { float: left; padding: 0; margin: 0 0 14px; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; width: 100%; }
+  legend + * { clear: both; }
+  legend .done-mark { width: 20px; height: 20px; color: var(--primary); opacity: 0; transform: scale(.6); transition: opacity .25s var(--ease), transform .35s var(--ease); flex: none; }
+  fieldset.is-done legend .done-mark { opacity: 1; transform: none; }
+  .hint { margin: -8px 0 14px; font-size: 14px; color: var(--ink-3); }
+  .sub { display: block; margin: 18px 0 10px; font-size: 15px; font-weight: 600; color: var(--ink-2); }
+  .sub:first-of-type { margin-top: 0; }
+
+  /* 칩·세그먼트 (진짜 라디오/체크박스 위에) */
+  .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+  .choices.grid-2 { display: grid; grid-template-columns: 1fr 1fr; }
+  .choices.days { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .choices.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .choices.hours { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .sub.kid-sub { margin: 14px 0 8px; font-size: 14px; }
+  .choices.hours .choice > span { padding: 10px 0; font-variant-numeric: tabular-nums; }
+  .choices.list { display: grid; gap: 8px; }
+  .choice { position: relative; }
+  .choice input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .choice > span {
+    display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 10px 16px;
+    border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--surface);
+    font-size: 16px; font-weight: 500; text-align: center; cursor: pointer; user-select: none;
+    transition: border-color .15s, background-color .15s, color .15s;
+  }
+  .choices.list .choice > span { justify-content: flex-start; text-align: left; padding: 12px 16px; }
+  .choice span small { display: block; font-size: 13px; font-weight: 400; color: var(--ink-3); }
+  .choice .txt { display: flex; flex-direction: column; }
+  .choices.days .choice > span { padding: 10px 0; min-height: 48px; }
+  .choice:hover > span { border-color: #c9ced4; }
+  .choice input:checked + span { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-press); font-weight: 600; }
+  .choice input:checked + span small { color: var(--primary-press); }
+  .choice input:focus-visible + span { outline: 3px solid color-mix(in srgb, var(--primary) 45%, transparent); outline-offset: 2px; }
+  .radio-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #c9ced4; flex: none; margin-right: 4px; display: grid; place-items: center; transition: border-color .15s; }
+  .choice input:checked + span .radio-dot { border-color: var(--primary); }
+  .choice input:checked + span .radio-dot::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); }
+
+  /* 입력칸 */
+  .field { display: block; margin-top: 14px; }
+  .field:first-of-type { margin-top: 0; }
+  .field > .label { display: block; font-size: 15px; font-weight: 600; color: var(--ink-2); margin-bottom: 8px; }
+  .input {
+    width: 100%; height: 52px; padding: 0 16px; border: 1.5px solid var(--line); border-radius: var(--radius-sm);
+    background: var(--field); font-size: 17px; transition: border-color .15s, background-color .15s;
+  }
+  textarea.input { height: auto; min-height: 88px; padding: 14px 16px; resize: vertical; line-height: 1.5; }
+  .input::placeholder { color: var(--ink-3); }
+  .input:hover { border-color: #c9ced4; }
+  .input:focus { outline: none; border-color: var(--primary); background: var(--surface); }
+  .age-row { display: flex; align-items: center; gap: 10px; }
+  .age-row .input { width: 120px; text-align: center; font-variant-numeric: tabular-nums; }
+  .age-row span { color: var(--ink-2); }
+  .opt { font-weight: 400; color: var(--ink-3); font-size: 14px; }
+
+  .consent { display: flex; gap: 10px; align-items: flex-start; margin-top: 18px; padding: 14px 16px; background: var(--field); border-radius: var(--radius-sm); cursor: pointer; font-size: 15px; color: var(--ink-2); }
+  .consent input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--primary); flex: none; cursor: pointer; }
+
+  /* 오류 */
+  .err { display: none; margin-top: 8px; font-size: 14px; color: var(--danger); align-items: center; gap: 6px; }
+  .has-error .err { display: flex; }
+  .has-error .input { border-color: var(--danger); background: var(--surface); }
+  fieldset.has-error .choice > span { border-color: color-mix(in srgb, var(--danger) 55%, var(--line)); }
+  fieldset.has-error .consent { background: var(--danger-soft); }
+
+  /* 하단 고정 버튼 */
+  .dock { position: sticky; bottom: 0; z-index: 5; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(to top, #fff 70%, rgba(255,255,255,0)); }
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; padding: 0 20px;
+    border: 0; border-radius: var(--radius); font-size: 17px; font-weight: 700; cursor: pointer; text-decoration: none;
+    transition: background-color .15s, transform .1s;
+  }
+  .btn:active { transform: scale(.985); }
+  .btn-primary { background: var(--primary); color: var(--primary-ink); }
+  .btn-primary:hover { background: var(--primary-press); }
+  .btn-primary[data-incomplete] { background: var(--primary-soft); color: var(--primary-press); }
+  .btn-primary[data-incomplete]:hover { background: #dbe7fd; }
+  .btn-kakao { background: #fee500; color: #191919; }
+  .btn-kakao:hover { background: #f5dc00; }
+  .btn-ghost { background: var(--field); color: var(--ink); }
+  .btn-ghost:hover { background: var(--line); }
+  .btn + .btn { margin-top: 8px; }
+  .btn svg { width: 20px; height: 20px; flex: none; }
+
+  /* 확인 화면 */
+  .summary { margin: 8px 0 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .summary li { display: grid; grid-template-columns: 96px 1fr auto; gap: 12px; align-items: baseline; padding: 14px 16px; border-top: 1px solid var(--line); }
+  .summary li:first-child { border-top: 0; }
+  .summary dt, .summary .k { color: var(--ink-3); font-size: 14px; }
+  .summary .v { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+  .summary .edit { border: 0; background: none; color: var(--primary); font-size: 14px; font-weight: 600; cursor: pointer; padding: 4px 6px; border-radius: 6px; }
+  .summary .edit:hover { background: var(--primary-soft); }
+  .note { margin: 16px 0 0; padding: 14px 16px; border-radius: var(--radius-sm); background: var(--field); color: var(--ink-2); font-size: 14px; }
+  .note.warn { background: #fff4e5; color: #8a4b00; }
+  .note b { color: var(--ink); }
+  .manual { margin-top: 16px; }
+  .manual label { display:block; font-size: 14px; color: var(--ink-2); margin-bottom: 8px; }
+  .manual textarea { width:100%; min-height: 168px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--field); color: var(--ink); font: inherit; font-size: 15px; line-height: 1.6; resize: vertical; }
+
+  /* 완료 화면 */
+  .done-hero { text-align: center; padding: 40px 0 8px; }
+  .done-icon { width: 64px; height: 64px; margin: 0 auto 18px; border-radius: 50%; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; }
+  .done-icon svg { width: 32px; height: 32px; }
+  .done-hero h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.03em; }
+  .done-hero p { margin: 0; color: var(--ink-2); }
+  .steps { margin: 28px 0 0; padding: 0; list-style: none; counter-reset: s; }
+  .steps li { counter-increment: s; display: grid; grid-template-columns: 28px 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); color: var(--ink-2); }
+  .steps li:first-child { border-top: 0; }
+  .steps li::before { content: counter(s); width: 28px; height: 28px; border-radius: 50%; background: var(--field); display: grid; place-items: center; font-size: 14px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translate(-50%, 12px); background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 15px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .35s var(--ease); z-index: 10; max-width: calc(100% - 40px); text-align: center; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app" data-view="form" id="app">
+  <header class="top">
+    <div class="top-row">
+      <button class="back" type="button" id="back" aria-label="입력 화면으로 돌아가기">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <h1 id="title">수영 강습 신청</h1>
+      <p class="progress" id="progress" aria-live="polite"><b id="doneCount">0</b> / <span id="totalCount">6</span> 완료</p>
+    </div>
+    <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
+  </header>
+
+  <main>
+    <!-- 1. 입력 -->
+    <form class="view" id="view-form" novalidate>
+      <div class="intro">
+        <h2>원하는 수업을 알려 주세요</h2>
+        <p><span id="schoolLead"></span>신청을 보내면 선생님이 카카오톡으로 시간을 확정해 드려요.</p>
+      </div>
+
+      <fieldset id="q-branch" data-q>
+        <legend>다닐 지점 <svg class="done-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></legend>
+        <div class="choices grid-3">
+          <label class="choice"><input type="radio" name="branch" value="효천점"><span>효천점</span></label>
+          <label class="choice"><input type="radio" name="branch" value="봉선점"><span>봉선점</span></label>
+          <label class="choice"><input type="radio" name="branch" value="빛가람점"><span>빛가람점</span></label>
+        </div>
+        <p class="err" role="alert">다닐 지점을 하나 골라 주세요.</p>
+      </fieldset>
+
+      <fieldset id="q-course" data-q>
+        <legend>배우고 싶은 과정 <svg class="done-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></legend>
+        <p class="hint">처음 배우신다면 자유형부터 시작해요.</p>
+        <div class="choices grid-2">
+          <label class="choice"><input type="radio" name="course" value="자유형" required><span>자유형</span></label>
+          <label class="choice"><input type="radio" name="course" value="배영"><span>배영</span></label>
+          <label class="choice"><input type="radio" name="course" value="평영"><span>평영</span></label>
+          <label class="choice"><input type="radio" name="course" value="접영"><span>접영</span></label>
+          <label class="choice"><input type="radio" name="course" value="스페셜"><span>스페셜</span></label>
+          <label class="choice"><input type="radio" name="course" value="상담 후 결정"><span>잘 모르겠어요</span></label>
+        </div>
+        <p class="err" role="alert">과정을 하나 골라 주세요.</p>
+      </fieldset>
+
+      <fieldset id="q-student" data-q>
+        <legend>배우는 사람 <svg class="done-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></legend>
+        <div class="choices grid-2" role="radiogroup" aria-label="어른 또는 어린이">
+          <label class="choice"><input type="radio" name="who" value="어린이"><span>어린이</span></label>
+          <label class="choice"><input type="radio" name="who" value="어른"><span>어른</span></label>
+        </div>
+        <label class="field" style="margin-top:16px">
+          <span class="label">나이</span>
+          <span class="age-row"><input class="input" type="number" name="age" id="age" inputmode="numeric" min="1" max="99" placeholder="예: 8" aria-describedby="age-err"><span>살</span></span>
+        </label>
+        <p class="err" id="age-err" role="alert">어린이/어른을 고르고 나이를 적어 주세요.</p>
+      </fieldset>
+
+      <fieldset id="q-level" data-q>
+        <legend>지금 수영 실력 <svg class="done-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></legend>
+        <div class="choices list">
+          <label class="choice"><input type="radio" name="level" value="물이 처음이에요"><span><i class="radio-dot"></i><span class="txt">물이 처음이에요<small>얼굴을 물에 넣기 어려워요</small></span></span></label>
+          <label class="choice"><input type="radio" name="level" value="물에 뜰 수 있어요"><span><i class="radio-dot"></i><span class="txt">물에 뜰 수 있어요<small>킥판 잡고 발차기 정도</small></span></span></label>
+          <label class="choice"><input type="radio" name="level" value="자유형을 할 수 있어요"><span><i class="radio-dot"></i><span class="txt">자유형을 할 수 있어요<small>숨쉬며 한 바퀴 정도</small></span></span></label>
+          <label class="choice"><input type="radio" name="level" value="여러 영법을 할 수 있어요"><span><i class="radio-dot"></i><span class="txt">여러 영법을 할 수 있어요<small>배영·평영·접영 중 둘 이상</small></span></span></label>
+        </div>
+        <p class="err" role="alert">지금 실력에 가까운 것을 골라 주세요.</p>
+      </fieldset>
+
+      <fieldset id="q-time" data-q>
+        <legend>원하는 요일과 시간 <svg class="done-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></legend>
+        <p class="hint">가능한 것을 모두 골라 주세요. 실제 시간은 선생님과 맞춰요.</p>
+        <span class="sub" id="days-label">요일</span>
+        <div class="choices days" role="group" aria-labelledby="days-label">
+          <label class="choice"><input type="checkbox" name="days" value="월"><span>월</span></label>
+          <label class="choice"><input type="checkbox" name="days" value="화"><span>화</span></label>
+          <label class="choice"><input type="checkbox" name="days" value="수"><span>수</span></label>
+          <label class="choice"><input type="checkbox" name="days" value="목"><span>목</span></label>
+          <label class="choice"><input type="checkbox" name="days" value="금"><span>금</span></label>
+          <label class="choice"><input type="checkbox" name="days" value="토"><span>토</span></label>
+        </div>
+        <span class="sub" id="slots-label">시간대</span>
+        <p class="hint" id="kid-hint" hidden style="margin:-4px 0 10px">요일을 먼저 고르면 그 요일에 맞는 시간이 나와요.</p>
+        <div id="kid-week" hidden>
+          <span class="sub kid-sub" id="kid-week-label">평일(월~금) · 14시~20시</span>
+          <div class="choices hours" id="slots-kid" role="group" aria-labelledby="kid-week-label">
+          <label class="choice"><input type="checkbox" name="slots" value="14시"><span>14시</span></label>
+          <label class="choice"><input type="checkbox" name="slots" value="15시"><span>15시</span></label>
+          <label class="choice"><input type="checkbox" name="slots" value="16시"><span>16시</span></label>
+          <label class="choice"><input type="checkbox" name="slots" value="17시"><span>17시</span></label>
+          <label class="choice"><input type="checkbox" name="slots" value="18시"><span>18시</span></label>
+          <label class="choice"><input type="checkbox" name="slots" value="19시"><span>19시</span></label>
+          <label class="choice"><input type="checkbox" name="slots" value="20시"><span>20시</span></label>
+          </div>
+        </div>
+        <div id="kid-sat" hidden>
+          <span class="sub kid-sub" id="kid-sat-label">토요일 · 오전 9시~12시</span>
+          <div class="choices hours" id="slots-sat" role="group" aria-labelledby="kid-sat-label">
+          <label class="choice"><input type="checkbox" name="satSlots" value="9시"><span>9시</span></label>
+          <label class="choice"><input type="checkbox" name="satSlots" value="10시"><span>10시</span></label>
+          <label class="choice"><input type="checkbox" name="satSlots" value="11시"><span>11시</span></label>
+          <label class="choice"><input type="checkbox" name="satSlots" value="12시"><span>12시</span></label>
+          </div>
+        </div>
+        <div class="choices grid-3" id="slots-adult" role="group" aria-labelledby="slots-label">
+          <label class="choice"><input type="checkbox" name="slots" value="오전"><span>오전</span></label>
+          <label class="choice"><input type="checkbox" name="slots" value="오후"><span>오후</span></label>
+          <label class="choice"><input type="checkbox" name="slots" value="저녁"><span>저녁</span></label>
+        </div>
+        <label class="field" style="margin-top:18px">
+          <span class="label">더 알려 줄 것 <span class="opt">(선택)</span></span>
+          <textarea class="input" name="memo" maxlength="200" placeholder="예: 화요일은 5시 이후만 돼요"></textarea>
+        </label>
+        <p class="err" role="alert">요일과 그 요일에 가능한 시간을 골라 주세요.</p>
+      </fieldset>
+
+      <fieldset id="q-contact" data-q>
+        <legend>연락받을 정보 <svg class="done-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></legend>
+        <label class="field" id="f-name">
+          <span class="label">신청하는 분 이름</span>
+          <input class="input" type="text" name="name" autocomplete="name" placeholder="홍길동" maxlength="20">
+          <p class="err" role="alert">이름을 적어 주세요.</p>
+        </label>
+        <label class="field" id="f-phone">
+          <span class="label">휴대폰 번호</span>
+          <input class="input" type="tel" name="phone" id="phone" autocomplete="tel" inputmode="numeric" placeholder="010-1234-5678" maxlength="13">
+          <p class="err" role="alert">010으로 시작하는 휴대폰 번호 11자리를 적어 주세요.</p>
+        </label>
+        <label class="consent" id="f-consent">
+          <input type="checkbox" name="consent">
+          <span>수업 안내 연락을 위해 이름과 휴대폰 번호를 쓰는 데 동의해요.</span>
+        </label>
+        <p class="err" id="consent-err" role="alert">연락을 위해 동의가 필요해요.</p>
+      </fieldset>
+    </form>
+
+    <!-- 2. 확인 -->
+    <section class="view" id="view-review" hidden aria-labelledby="review-title">
+      <div class="intro">
+        <h2 id="review-title" tabindex="-1">이대로 신청할까요?</h2>
+        <p>고칠 내용이 있으면 '수정'을 눌러 주세요.</p>
+      </div>
+      <ul class="summary" id="summary"></ul>
+      <p class="note" id="howto">버튼을 누르면 신청 내용이 <b>복사</b>되고 카카오톡 대화창이 열려요. 대화창에 <b>붙여넣기</b> 후 보내 주세요.</p>
+      <p class="note warn" id="cfgwarn" hidden><b>운영자 확인 필요:</b> 카카오톡 채널 주소가 아직 설정되지 않았어요. 지금은 신청 내용 복사까지만 돼요.</p>
+      <div class="manual" id="manual" hidden>
+        <label for="manualText">자동 복사가 막혔어요. 아래 글을 길게 눌러 전체 선택 후 복사해 주세요.</label>
+        <textarea id="manualText" readonly></textarea>
+      </div>
+    </section>
+
+    <!-- 3. 완료 -->
+    <section class="view" id="view-done" hidden aria-labelledby="done-title">
+      <div class="done-hero">
+        <div class="done-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+        <h2 id="done-title" tabindex="-1">신청 내용이 복사됐어요</h2>
+        <p>카카오톡에 붙여넣고 보내면 신청이 끝나요.</p>
+      </div>
+      <ol class="steps">
+        <li><span><span id="step1where">열린 카카오톡 대화창의</span> 입력칸을 길게 눌러 <b>붙여넣기</b>를 눌러요.</span></li>
+        <li><span>전송 버튼을 눌러 보내요.</span></li>
+        <li><span>선생님이 확인 후 수업 시간을 카카오톡으로 알려 드려요.</span></li>
+      </ol>
+    </section>
+  </main>
+
+  <div class="dock" id="dock">
+    <button class="btn btn-primary" type="button" id="primary" aria-describedby="progress">신청 내용 확인</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ───────── 운영자 설정 ─────────
+   카카오톡 채널의 '채팅' 주소를 넣어 주세요. 예: "https://pf.kakao.com/_abcdE/chat"
+   비워 두면 신청 내용 복사까지만 동작해요. */
+const KAKAO_CHANNEL_CHAT_URL = "https://pf.kakao.com/_bkbxmX/chat";
+/* 수영장(학원) 이름을 넣어 주세요. 예: "OO 수영교실". 비워 두면 이름 없이 보여요. */
+const SCHOOL_NAME = "어반수영장";
+
+(() => {
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const app = $("#app"), form = $("#view-form"), primary = $("#primary");
+  const views = { form, review: $("#view-review"), done: $("#view-done") };
+
+  // 전화번호 자동 하이픈
+  const phone = $("#phone");
+  phone.addEventListener("input", () => {
+    const d = phone.value.replace(/\D/g, "").slice(0, 11);
+    phone.value = d.length < 4 ? d : d.length < 8 ? `${d.slice(0,3)}-${d.slice(3)}` : `${d.slice(0,3)}-${d.slice(3,7)}-${d.slice(7)}`;
+  });
+
+  const val = (n) => (form.elements[n]?.value || "").trim();
+  const checked = (n) => $$(`input[name="${n}"]:checked`, form).map((i) => i.value);
+  const radio = (n) => checked(n)[0] || "";
+
+  const checks = {
+    "q-branch": () => !!radio("branch"),
+    "q-course": () => !!radio("course"),
+    "q-student": () => !!radio("who") && /^\d{1,2}$/.test(val("age")) && +val("age") >= 1,
+    "q-level": () => !!radio("level"),
+    "q-time": () => {
+      const d = checked("days"); if (!d.length) return false;
+      if (radio("who") !== "어린이") return checked("slots").length > 0;
+      const wk = d.some((x) => x !== "토"), sat = d.includes("토");
+      return (!wk || checked("slots").length > 0) && (!sat || checked("satSlots").length > 0);
+    },
+    "q-contact": () => contactParts().every(Boolean),
+  };
+  const TOTAL = Object.keys(checks).length;
+  $("#totalCount").textContent = TOTAL;
+
+  // 어린이: 평일 14~20시, 토요일 오전 9~12시 / 어른: 오전·오후·저녁
+  function syncSlots() {
+    const kid = radio("who") === "어린이", d = checked("days");
+    const wk = kid && d.some((x) => x !== "토"), sat = kid && d.includes("토");
+    for (const [el, show] of [[$("#kid-week"), wk], [$("#kid-sat"), sat], [$("#slots-adult"), !kid]]) {
+      el.hidden = !show;
+      if (!show) $$("input", el).forEach((i) => { i.checked = false; });
+    }
+    $("#kid-hint").hidden = !(kid && !d.length);
+  }
+  form.addEventListener("change", (e) => { if (e.target.name === "who" || e.target.name === "days") { syncSlots(); refresh(); } });
+
+  function contactParts() {
+    return [val("name").length > 0, /^01[016789]-?\d{3,4}-?\d{4}$/.test(val("phone")), form.elements.consent.checked];
+  }
+
+  function refresh() {
+    let n = 0;
+    for (const [id, ok] of Object.entries(checks)) {
+      const fs = document.getElementById(id), good = ok();
+      fs.classList.toggle("is-done", good);
+      if (good) { n++; fs.classList.remove("has-error"); }
+    }
+    $("#doneCount").textContent = n;
+    $("#barFill").style.width = `${(n / TOTAL) * 100}%`;
+    const left = TOTAL - n;
+    if (app.dataset.view === "form") {
+      primary.textContent = left ? `신청 내용 확인 · ${left}개 남음` : "신청 내용 확인";
+      primary.toggleAttribute("data-incomplete", left > 0);
+    }
+    return n;
+  }
+  form.addEventListener("input", refresh);
+  form.addEventListener("change", refresh);
+
+  function showErrors() {
+    let first = null;
+    for (const [id, ok] of Object.entries(checks)) {
+      const fs = document.getElementById(id);
+      const bad = !ok();
+      fs.classList.toggle("has-error", bad);
+      if (id === "q-contact") {
+        const [n, p, c] = contactParts();
+        $("#f-name").classList.toggle("has-error", !n);
+        $("#f-phone").classList.toggle("has-error", !p);
+        fs.classList.toggle("has-error", !c);
+        $("#f-consent").classList.toggle("has-error", !c);
+        if (bad && !first) first = !n ? $("#f-name input") : !p ? phone : form.elements.consent;
+      } else if (bad && !first) {
+        const vis = $$("input", fs).filter((i) => i.offsetParent !== null);
+        const emptyGroup = id === "q-time" && checked("days").length
+          ? $$(".choices.hours, #slots-adult", fs).find((g) => g.offsetParent !== null && !$("input:checked", g)) : null;
+        first = emptyGroup ? $("input", emptyGroup) : (vis.find((i) => !i.checked) || vis[0]);
+        if (id === "q-student" && radio("who")) first = $("#age");
+      }
+    }
+    if (first) { first.closest("fieldset").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); first.focus({ preventScroll: true }); }
+  }
+  // 오류 칸은 고치는 순간 해제
+  form.addEventListener("input", (e) => { const f = e.target.closest(".field, .consent"); if (f) f.classList.remove("has-error"); });
+
+  const summaryRows = () => [
+    ["지점", `${SCHOOL_NAME ? SCHOOL_NAME + " " : ""}${radio("branch")}`, "q-branch"],
+    ["과정", radio("course"), "q-course"],
+    ["배우는 사람", `${radio("who")} · ${val("age")}살`, "q-student"],
+    ["수영 실력", radio("level"), "q-level"],
+    ["요일", checked("days").join(", "), "q-time"],
+    ...(radio("who") === "어린이"
+      ? [...(checked("slots").length ? [["평일 시간", checked("slots").join(", "), "q-time"]] : []),
+         ...(checked("satSlots").length ? [["토요일 시간", checked("satSlots").join(", "), "q-time"]] : [])]
+      : [["시간대", checked("slots").join(", "), "q-time"]]),
+    ...(val("memo") ? [["더 알려 줄 것", val("memo"), "q-time"]] : []),
+    ["이름", val("name"), "q-contact"],
+    ["휴대폰", val("phone"), "q-contact"],
+  ];
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function messageText() {
+    return [`[${SCHOOL_NAME ? SCHOOL_NAME + " " : ""}수영 강습 신청]`, ...summaryRows().map(([k, v]) => `${k}: ${v}`)].join("\n");
+  }
+
+  let pendingEdit = null;
+  function go(view, push = true) {
+    if (push && view !== "form") { try { history.pushState({ view }, ""); } catch {} }
+    app.dataset.view = view;
+    for (const [k, el] of Object.entries(views)) { el.hidden = k !== view; el.classList.toggle("enter", k === view); }
+    window.scrollTo({ top: 0 });
+    if (view === "form") {
+      $("#title").textContent = "수영 강습 신청"; refresh();
+      primary.className = "btn btn-primary";
+      if (pendingEdit) {
+        const fs = document.getElementById(pendingEdit); pendingEdit = null;
+        fs.scrollIntoView({ block: "start" });
+        (fs.querySelector("input:checked") || fs.querySelector("input")).focus({ preventScroll: true });
+      }
+    } else if (view === "review") {
+      $("#title").textContent = "신청 내용 확인"; primary.removeAttribute("data-incomplete");
+      $("#summary").innerHTML = summaryRows().map(([k, v, q]) =>
+        `<li><span class="k">${k}</span><span class="v">${esc(v)}</span><button class="edit" type="button" data-q="${q}" aria-label="${k} 수정">수정</button></li>`).join("");
+      $("#cfgwarn").hidden = !!KAKAO_CHANNEL_CHAT_URL;
+      $("#manual").hidden = true;
+      $("#howto").hidden = !KAKAO_CHANNEL_CHAT_URL;
+      primary.className = KAKAO_CHANNEL_CHAT_URL ? "btn btn-kakao" : "btn btn-primary";
+      primary.innerHTML = KAKAO_CHANNEL_CHAT_URL
+        ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3.5c-5 0-9 3.1-9 7 0 2.5 1.7 4.7 4.2 6l-.9 3.4c-.1.3.3.6.6.4l4-2.7c.4 0 .7.1 1.1.1 5 0 9-3.1 9-7s-4-7.2-9-7.2z"/></svg>카카오톡으로 신청 보내기`
+        : "신청 내용 복사하기";
+      $("#review-title").focus({ preventScroll: true });
+    } else {
+      $("#title").textContent = "신청 완료 직전";
+      primary.className = "btn btn-ghost"; primary.removeAttribute("data-incomplete");
+      primary.textContent = KAKAO_CHANNEL_CHAT_URL ? "카카오톡 대화창 다시 열기" : "신청 내용 다시 복사";
+      $("#step1where").textContent = KAKAO_CHANNEL_CHAT_URL ? "열린 카카오톡 대화창의" : `카카오톡에서 ${SCHOOL_NAME || "수영장"} 채널 대화창을 열고`;
+      $("#done-title").focus({ preventScroll: true });
+    }
+  }
+
+  $("#summary").addEventListener("click", (e) => {
+    const b = e.target.closest(".edit"); if (!b) return;
+    pendingEdit = b.dataset.q; toForm();
+  });
+  // 뒤로 가기(버튼·제스처) 해도 입력한 내용이 남아 있게
+  function toForm() { if (history.state?.view) history.go(-(app.dataset.view === "done" ? 2 : 1)); else go("form"); }
+  window.addEventListener("popstate", (e) => go(e.state?.view || "form", false));
+  $("#back").addEventListener("click", () => { if (history.state?.view) history.back(); else go("form"); });
+
+  function fallbackCopy(text) {
+    {
+      const t = Object.assign(document.createElement("textarea"), { value: text });
+      t.setAttribute("readonly", ""); t.style.cssText = "position:fixed;opacity:0";
+      document.body.append(t); t.select();
+      let ok = false; try { ok = document.execCommand("copy"); } catch {}
+      t.remove(); return ok;
+    }
+  }
+  let toastTimer;
+  function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2400); }
+
+  async function send() {
+    const text = messageText();
+    let p; try { p = navigator.clipboard.writeText(text); } catch (e) { p = Promise.reject(e); }
+    if (KAKAO_CHANNEL_CHAT_URL) window.open(KAKAO_CHANNEL_CHAT_URL, "_blank", "noopener");
+    const ok = await p.then(() => true, () => fallbackCopy(text));
+    if (!ok) {
+      const m = $("#manual"), t = $("#manualText");
+      if (app.dataset.view !== "review") go("review");
+      t.value = messageText(); m.hidden = false;
+      m.scrollIntoView({ block: "center" }); t.focus({ preventScroll: true }); t.select();
+      toast("자동 복사가 안 됐어요. 글을 직접 복사해 주세요."); return false;
+    }
+    return true;
+  }
+
+  primary.addEventListener("click", async () => {
+    const v = app.dataset.view;
+    if (v === "form") { if (refresh() < TOTAL) { showErrors(); toast(`${TOTAL - refresh()}개 항목을 더 채워 주세요`); return; } go("review"); }
+    else if (v === "review") { if (await send()) go("done"); }
+    else { if (await send()) toast(KAKAO_CHANNEL_CHAT_URL ? "다시 복사하고 대화창을 열었어요" : "다시 복사했어요"); }
+  });
+  form.addEventListener("submit", (e) => e.preventDefault());
+
+  syncSlots();
+  if (SCHOOL_NAME) $("#schoolLead").textContent = `${SCHOOL_NAME}에 보내는 신청이에요. `;
+  refresh();
+})();
+</script>
+</body>
+</html>
